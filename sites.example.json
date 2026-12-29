@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "aside_cli": "",
+    "aside_account": "",
+    "batch_size": 2,
+    "wait_ms": 2500,
+    "max_text_chars": 4000,
+    "max_links": 50,
+    "output_dir": "output",
+    "obsidian_export_dir": "",
+    "profile_file": "profile.json",
+    "filter_prompt_file": "filter_prompt.md",
+    "calendar_jobs_file": "calendar_jobs.json",
+    "calendar_ics_url": "",
+    "llm_provider": "openai_compatible",
+    "llm_base_url": "",
+    "llm_api_key_env": "OPENAI_API_KEY",
+    "llm_model": "gpt-4o-mini",
+    "notification": {
+      "enabled": false,
+      "provider": "ntfy",
+      "ntfy_topic": "",
+      "telegram_bot_token_env": "TELEGRAM_BOT_TOKEN",
+      "telegram_chat_id": "",
+      "discord_webhook_url": ""
+    }
+  },
+  "keywords": {
+    "include": [],
+    "exclude": []
+  },
+  "sites": []
+}

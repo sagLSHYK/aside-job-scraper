@@ -1,0 +1,22 @@
+# 개인 설정 및 수집 데이터 (배포 제외)
+sites.json
+profile.json
+filter_prompt.md
+calendar_jobs.json
+*.local.json
+*.local.md
+.env
+.env.*
+
+# 실행 상태 및 결과물
+state/
+output/
+tmp/
+
+# Python / 개발 환경 캐시
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
