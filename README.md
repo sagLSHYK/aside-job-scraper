@@ -1,52 +1,100 @@
 # aside-job-scraper
 
+채용 공고 사이트를 하나하나 돌아다니며 확인하기 너무 힘들어서 제미나이 Tasks에 수집을 시켜봤더니, 대부분의 채용 사이트가 AI의 직접 접근을 막아두었더라고요.
+취준 자체도 충분히 힘든데 공고까지 언제 하나하나 다 찾아봅니까? 한 번에 싹 모아서 한눈에 싹 봐야죠!
+**본 프로그램은 Aside 브라우저의 사용을 전제합니다. 설치하지 않으면 작동하지 않습니다.**
+
 Aside 브라우저 세션을 이용해 **사용자가 직접 등록한 채용 페이지**의 공고를 수집·중복 제거하고, **내 직무·포지션·고용형태·지역 기준(`profile.json`)**에 맞춰 AI 브리핑을 생성하는 범용 채용공고 자동수집기입니다.
 
 - **Python 표준 라이브러리 전용** (별도 `pip install` 불필요)
+- **검은 창(CMD) 없이 마우스로 설정 가능** (`open-settings.bat` / `open-settings.command` 더블클릭)
 - **특정 사이트 초기값 없음 (`sites: []`)** — 모니터링할 URL은 사용자가 직접 등록합니다
 - **배포용 예시와 개인 설정 완전 분리** (`sites.json`, `profile.json`, `filter_prompt.md`, `calendar_jobs.json`, `state/`, `output/`은 `.gitignore` 처리)
 - **멀티 에이전트 호환**: Antigravity, Hermes, OpenClaw, Claude Code, ChatGPT/Codex CLI, 일반 터미널 어디서나 실행 가능
 
 ---
 
-## 1. 빠른 시작
+## 1. 처음 쓰시는 분을 위한 3분 시작 가이드 (명령어 안 쳐도 됩니다!)
 
-```bash
-cd aside-job-scraper
+개발을 전혀 모르셔도 괜찮습니다. 아래 순서대로 **클릭과 더블클릭만** 하시면 됩니다.
 
-# 1) 대화형 초기 설정 (직무·포지션·고용형태·지역·검색 키워드·첫 사이트 URL 입력)
-python job_collector.py setup
+### 0단계: 준비물 2개 설치
+1. **Aside 브라우저(또는 확장 프로그램)** 설치 및 실행
+   - 본 프로그램은 사용자 본인의 Aside 브라우저 세션을 통해 페이지를 읽습니다.
+   - 설치하지 않거나 실행하지 않으면 작동하지 않습니다.
+2. **Python 3.9 이상** 설치: https://www.python.org/downloads/
+   - **Windows 사용자 필독**: 설치 첫 화면 맨 아래에 있는 **`Add python.exe to PATH`** 체크박스를 **반드시 체크**한 뒤 `Install Now`를 누르세요!
 
-# 또는 기본 예시로 빠르게 생성
-python job_collector.py setup --non-interactive
+### 1단계: 파일 내려받기 (`Download ZIP`)
+1. 이 GitHub 페이지 오른쪽 위 초록색 **`<> Code`** 버튼을 클릭합니다.
+2. **`Download ZIP`**을 눌러 내려받습니다.
+3. 내려받은 압축 파일을 **바탕화면이나 문서 폴더 등 원하는 곳에 압축을 풉니다.**
+   - *압축을 풀지 않고 안쪽에서 바로 실행하면 작동하지 않습니다.*
 
-# 2) 모니터링할 채용 페이지 직접 추가 (가상 예시 URL)
-python job_collector.py add --id "example-careers" --name "예시 기업 채용" --category "자사채용" --url "https://careers.example.com/jobs" --link-filter "/jobs/"
-python job_collector.py add --id "example-search" --name "예시 검색 포털" --category "채용포털" --url-template "https://jobs.example.com/search?q={query}" --default-query "신입" --max-queries 3
+### 2단계: 설정 화면 열기 (더블클릭 한 번!)
+- **Windows**: 폴더 안의 **`open-settings.bat`** 을 더블클릭합니다.
+  - 파란색 **"Windows의 PC 보호"** 창이 뜨면 `추가 정보` → `실행`을 누르시면 됩니다.
+  - 인터넷 브라우저가 자동으로 열리며 **한국어 설정 화면**이 나타납니다.
+- **macOS**: **`open-settings.command`** 를 더블클릭합니다.
+  - 처음 실행 시 보안 안내가 뜨면 파일을 우클릭 → `열기`를 선택하세요.
 
-# 3) 환경 점검 (Aside CLI/계정, 프로필, 프롬프트, LLM 키 확인)
-python job_collector.py check
+브라우저 설정 화면에서 마우스로 아래 2가지만 채우면 끝입니다!
+1. **내 구직 조건 설정**: 희망 경력/포지션(체크박스), 고용형태(체크박스), 희망 직무, 업권, 스킬·자격증, 지역, 검색 키워드 입력 → **`저장하고 AI 필터 기준 만들기`** 클릭
+2. **모니터링할 채용 사이트 추가**: 원하는 채용 페이지 주소를 붙여넣고 **`사이트 추가`** 클릭
+   - 검색 결과 주소를 넣을 때 검색어 자리에 `{query}`를 적으면 내 검색 키워드로 자동 확장됩니다.
+   - 예시: `https://jobs.example.com/search?q={query}`
 
-# 4) 수집 실행 (CLI 경로)
-python job_collector.py collect --agent cli
+### 3단계: 공고 수집 & 결과 보기
+- **방법 A**: 설정 화면 오른쪽 위의 **`지금 수집 & 브리핑 실행`** 버튼 클릭
+- **방법 B (Windows)**: 폴더 안의 **`run-collector.bat`** 더블클릭
+- 수집이 끝나면 폴더 안에 새로 생긴 **`output/YYYY-MM-DD_채용브리핑.md`** 파일에 결과가 저장됩니다. (메모장·VS Code·Obsidian 등으로 열 수 있습니다.)
 
-# 5) 브리핑 생성 (API 키 미설정 시 기본 Markdown 요약으로 자동 폴백)
-python job_collector.py summarize
-```
-
-> Windows에서 `python` 명령이 동작하지 않으면 `py -3` 또는 Python 실행 파일 전체 경로를 사용하세요.
+> **팁**: AI 필터 기준(`filter_prompt.md`)은 설정 화면에서 **`복사하기`** 버튼을 눌러 ChatGPT·Claude·Gemini 등에 그대로 붙여넣어 쓰셔도 됩니다.
 
 ---
 
-## 2. 내 직무·포지션·고용형태 맞춤 설정
+## 2. 검은 창(CMD / 터미널) 직접 열어서 쓰는 법 (선택)
 
-다른 직무나 경력대로 쓰고 싶다면 `profile.json`을 직접 편집하거나 아래 명령을 사용하세요. 변경 시 **`filter_prompt.md`가 자동으로 다시 생성**되고, 사용자가 등록한 `{query}` 검색형 사이트의 URL에도 함께 반영됩니다.
+명령어로 직접 다루고 싶거나 AI 에이전트와 연동할 때 사용하세요.
+
+### 폴더에서 검은 창 여는 가장 쉬운 방법
+- **Windows**: 압축을 푼 폴더를 연 뒤, 위쪽 **주소창을 클릭 → `cmd` 입력 → Enter**
+- **macOS**: 압축을 푼 폴더를 우클릭 → **`폴더에서 새로운 터미널 열기`**
+
+### 자주 쓰는 명령어
+```bash
+# 1) 브라우저 설정 화면 열기
+python job_collector.py web
+
+# 2) 또는 검은 창에서 대화형 초기 설정
+python job_collector.py setup
+
+# 3) 기본 예시 파일만 빠르게 생성
+python job_collector.py setup --non-interactive
+
+# 4) 환경 점검 (Aside CLI/계정, 프로필, 프롬프트, LLM 키 확인)
+python job_collector.py check
+
+# 5) 모니터링할 채용 페이지 직접 추가 (가상 예시 URL)
+python job_collector.py add --id "example-careers" --name "예시 기업 채용" --category "자사채용" --url "https://careers.example.com/jobs" --link-filter "/jobs/"
+python job_collector.py add --id "example-search" --name "예시 검색 포털" --category "채용포털" --url-template "https://jobs.example.com/search?q={query}" --default-query "신입" --max-queries 3
+
+# 6) 수집 실행 및 브리핑 생성 (API 키 미설정 시 기본 Markdown 요약으로 자동 폴백)
+python job_collector.py collect --agent cli
+python job_collector.py summarize
+```
+
+> Windows에서 `python` 명령이 Microsoft Store로 연결되면 `py -3`을 대신 사용하세요.
+
+---
+
+## 3. 명령어로 직무·포지션·고용형태 바꾸기
 
 ```bash
 # 현재 프로필 확인
 python job_collector.py profile show
 
-# 직무·경력·고용형태·업권·스킬·지역·검색 키워드 수정
+# 직무·경력·고용형태·업권·스킬·지역·검색 키워드 수정 (filter_prompt.md 자동 재생성)
 python job_collector.py profile set \
   --roles "프론트엔드 개발,웹 개발" \
   --experience "신입,인턴,경력 무관" \
@@ -62,26 +110,12 @@ python job_collector.py profile set \
 python job_collector.py profile render-prompt
 ```
 
----
-
-## 3. 채용 사이트 등록 / 관리
-
-면책 및 범용성 유지를 위해 `sites.example.json`의 `sites` 배열은 **비어 있습니다(`[]`)**. 사용자는 직접 원하는 URL을 추가·비활성화·삭제할 수 있습니다.
-
+사이트 켜기/끄기/삭제:
 ```bash
-# 등록 목록 확인
 python job_collector.py list
-
-# 일반 URL 사이트 추가
-python job_collector.py add --id "my-company" --name "관심기업 채용" --category "자사채용" --url "https://careers.example.com/jobs" --link-filter "/jobs/"
-
-# 검색어({query}) 자동 확장 사이트 추가 (profile.json의 search_keywords로 확장)
-python job_collector.py add --id "my-search" --name "커스텀 검색" --category "채용포털" --url-template "https://jobs.example.com/search?q={query}" --default-query "신입" --max-queries 3
-
-# 활성 / 비활성 / 삭제
-python job_collector.py enable --id "my-company"
-python job_collector.py disable --id "my-company"
-python job_collector.py remove --id "my-company"
+python job_collector.py enable --id "example-careers"
+python job_collector.py disable --id "example-careers"
+python job_collector.py remove --id "example-careers"
 ```
 
 ---
@@ -90,7 +124,7 @@ python job_collector.py remove --id "my-company"
 
 | 구분 | 파일/폴더 | Git 추적 |
 |---|---|---|
-| **배포용 (공통)** | `job_collector.py`, `templates/`, `skills/`, `integrations/`, `AGENTS.md`, `*.example.*`, `LICENSE`, `CONTRIBUTING.md`, `.github/`, `README.md`, `tests/` | 포함 |
+| **배포용 (공통)** | `job_collector.py`, `web_ui.py`, `open-settings.bat`, `run-collector.bat`, `open-settings.command`, `templates/`, `skills/`, `integrations/`, `AGENTS.md`, `*.example.*`, `LICENSE`, `CONTRIBUTING.md`, `.github/`, `README.md`, `tests/` | 포함 |
 | **개인용 (로컬)** | `sites.json`, `profile.json`, `filter_prompt.md`, `calendar_jobs.json`, `.env`, `state/`, `output/`, `tmp/` | 제외 (`.gitignore`) |
 
 기존에 다른 폴더에서 쓰던 개인 설정(`sites.json`, `filter_prompt.md`, `calendar_jobs.json`)을 원본 수정 없이 로컬 전용으로 가져오고 싶다면 아래 보조 명령을 직접 실행할 수 있습니다.
@@ -130,7 +164,7 @@ python job_collector.py import-legacy --from "/path/to/old-folder"
 ## 7. 테스트
 
 ```bash
-python -m py_compile job_collector.py
+python -m py_compile job_collector.py web_ui.py
 python -m unittest discover -s tests -v
 ```
 

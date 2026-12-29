@@ -2083,6 +2083,20 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_web(args: argparse.Namespace) -> int:
+    import web_ui
+
+    return int(
+        web_ui.run_web_server(
+            config_path=Path(args.config).resolve(),
+            state_dir=Path(args.state_dir).resolve(),
+            host=args.host,
+            port=int(args.port),
+            open_browser=not bool(args.no_browser),
+        )
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Aside 기반 범용 채용공고 자동수집기")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG_PATH), help="sites.json 경로")
@@ -2094,6 +2108,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_setup.add_argument("--non-interactive", action="store_true", help="질문 없이 예시 설정으로 생성")
     p_setup.add_argument("--force", action="store_true", help="기존 개인 설정 파일 덮어쓰기")
     p_setup.set_defaults(func=cmd_setup)
+
+    p_web = sub.add_parser("web", help="브라우저에서 마우스로 설정하는 로컬 웹 화면 열기")
+    p_web.add_argument("--host", default="127.0.0.1", help="바인드 주소 (기본: 127.0.0.1)")
+    p_web.add_argument("--port", type=int, default=8765, help="포트 번호 (기본: 8765, 사용 중이면 자동 배정)")
+    p_web.add_argument("--no-browser", action="store_true", help="브라우저 자동 열기 생략")
+    p_web.set_defaults(func=cmd_web)
 
     p_prof = sub.add_parser("profile", help="구직 프로필(직무·포지션·유형·지역·키워드) 관리")
     prof_sub = p_prof.add_subparsers(dest="profile_command", required=True)
