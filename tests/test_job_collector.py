@@ -289,7 +289,7 @@ class JobCollectorTests(unittest.TestCase):
         out2 = json.loads(res2.stdout)
         self.assertEqual(out2["summary"]["new_links"], 0)
 
-        clean_env = {"OPENAI_API_KEY": "", "LLM_API_KEY": "", "NVIDIA_API_KEY": ""}
+        clean_env = {"OPENAI_API_KEY": "", "LLM_API_KEY": "", "GEMINI_API_KEY": "", "NVIDIA_API_KEY": ""}
         res_sum = self._run_cli("summarize", env_extra=clean_env)
         self.assertEqual(res_sum.returncode, 0, res_sum.stderr)
         sum_out = json.loads(res_sum.stdout)
@@ -298,7 +298,7 @@ class JobCollectorTests(unittest.TestCase):
 
     def test_check_and_import_legacy_and_cli_env_override(self) -> None:
         self.assertEqual(self._run_cli("setup", "--non-interactive").returncode, 0)
-        res_chk = self._run_cli("check", env_extra={"ASIDE_ACCOUNT": "work-acc", "OPENAI_API_KEY": ""})
+        res_chk = self._run_cli("check", env_extra={"ASIDE_ACCOUNT": "work-acc", "OPENAI_API_KEY": "", "LLM_API_KEY": "", "GEMINI_API_KEY": "", "NVIDIA_API_KEY": ""})
         self.assertEqual(res_chk.returncode, 0, res_chk.stderr)
         chk = json.loads(res_chk.stdout)
         self.assertTrue(chk["config_valid"])
@@ -320,6 +320,28 @@ class JobCollectorTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"ASIDE_CLI": ""}, clear=False):
             with mock.patch("shutil.which", return_value="/usr/bin/aside"):
                 self.assertEqual(jc.resolve_aside_cli({"aside_cli": ""}), "/usr/bin/aside")
+
+    def test_resolve_llm_config_supports_gemini_api(self) -> None:
+        with mock.patch.dict(
+            os.environ,
+            {"OPENAI_API_KEY": "", "LLM_API_KEY": "", "GEMINI_API_KEY": "test-gem-key", "NVIDIA_API_KEY": ""},
+            clear=False,
+        ):
+            auto = jc._resolve_llm_config({"llm_provider": "openai_compatible", "llm_base_url": "", "llm_model": "gpt-4o-mini"})
+            self.assertIsNotNone(auto)
+            self.assertEqual(auto[0], jc.GEMINI_OPENAI_CHAT_URL)
+            self.assertEqual(auto[1], "test-gem-key")
+            self.assertEqual(auto[2], jc.DEFAULT_GEMINI_MODEL)
+
+            explicit = jc._resolve_llm_config({"llm_provider": "gemini", "llm_model": "gpt-4o-mini"})
+            self.assertIsNotNone(explicit)
+            self.assertEqual(explicit[0], jc.GEMINI_OPENAI_CHAT_URL)
+            self.assertEqual(explicit[1], "test-gem-key")
+            self.assertEqual(explicit[2], jc.DEFAULT_GEMINI_MODEL)
+
+    def test_extract_template_skips_chrome_when_no_regex(self) -> None:
+        js = (REPO_DIR / "templates" / "extract_jobs.js").read_text(encoding="utf-8")
+        self.assertIn('closest("header, nav, footer")', js)
 
 
 if __name__ == "__main__":

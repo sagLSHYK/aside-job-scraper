@@ -95,10 +95,12 @@ async function extractPage(tab, target) {
       }
 
       const seen = new Set();
-      const links = [];
+      const allVisibleLinks = [];
+      const contentLinks = [];
       const anchors = Array.from(document.querySelectorAll("a[href]"));
       for (const a of anchors) {
-        if (links.length >= maxLinks) break;
+        const targetArr = filterRe ? allVisibleLinks : contentLinks;
+        if (filterRe && allVisibleLinks.length >= maxLinks) break;
         const href = (a.href || "").trim();
         if (!href || !/^https?:\/\//i.test(href)) continue;
         if (seen.has(href)) continue;
@@ -116,11 +118,24 @@ async function extractPage(tab, target) {
           .trim()
           .slice(0, 200);
 
-        if (filterRe && !filterRe.test(href) && !filterRe.test(text)) continue;
+        if (filterRe) {
+          if (!filterRe.test(href) && !filterRe.test(text)) continue;
+          seen.add(href);
+          allVisibleLinks.push({ text, href });
+          continue;
+        }
 
         seen.add(href);
-        links.push({ text, href });
+        if (allVisibleLinks.length < maxLinks) {
+          allVisibleLinks.push({ text, href });
+        }
+        // 정규식 미지정 시 상단 메뉴/내비게이션/꼬리말 잡링크를 우선 제외
+        if (!a.closest("header, nav, footer") && targetArr.length < maxLinks) {
+          targetArr.push({ text, href });
+        }
       }
+
+      const links = filterRe ? allVisibleLinks : (contentLinks.length > 0 ? contentLinks : allVisibleLinks);
 
       const iframeSet = new Set();
       const iframeUrls = [];

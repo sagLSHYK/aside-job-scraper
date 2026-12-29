@@ -14,14 +14,23 @@ Aside 브라우저 세션을 이용해 **사용자가 직접 등록한 채용 �
 
 개발을 전혀 모르셔도 괜찮습니다. 아래 순서대로 **클릭과 더블클릭만** 하시면 됩니다.
 
-### 0단계: 준비물 2개 설치
+### 0단계: 준비물 설치
 1. **Aside 브라우저(또는 확장 프로그램)** 설치 및 실행 (**필수**)
    - 본 프로그램은 사용자 본인의 Aside 브라우저 세션을 통해 페이지를 읽습니다.
    - 설치하지 않거나 실행하지 않으면 작동하지 않습니다.
 2. **Python 3.9 이상** 설치 (**필수**): https://www.python.org/downloads/
    - **Windows 사용자 필독**: 설치 첫 화면 맨 아래에 있는 **`Add python.exe to PATH`** 체크박스를 **반드시 체크**한 뒤 `Install Now`를 누르세요!
 
-> **AI 에이전트는 선택 사항입니다.** 별도 AI 에이전트나 유료 API 키가 없어도 공고 수집·중복 제거·기본 브리핑 저장은 그대로 작동합니다. AI로 더 정교하게 걸러보고 싶다면 평소 쓰시는 웹 ChatGPT·Gemini·Claude에 결과 파일을 올려서 쓰거나, [6번 AI 에이전트 연동](#6-ai-에이전트-연동)을 참고해 자동화할 수 있습니다.
+### 꼭 읽어주세요: 수집 범위의 한계와 AI 선택 가이드
+이 프로그램은 사이트 부담과 차단 위험을 줄이기 위해 **등록한 주소의 첫 페이지 1장만** 가볍게 읽습니다.
+- 화면 글자 **최대 4,000자**, 링크 **최대 50개**, `{query}` 검색 키워드 **최대 3개**까지만 수집합니다 (무한 스크롤·전체 페이지 크롤링 안 함).
+- 그래서 AI 없이 그냥 돌리면 "새로 뜬 링크 목록"만 뽑아줍니다. **제대로 걸러진 표로 보려면 웬만하면 AI를 붙여 쓰는 것을 강력 추천합니다!**
+
+| 어떤 AI를 써야 하나요? | 추천도 | 헷갈리지 마세요! (핵심 구분) |
+|---|---|---|
+| **① PC 설치형 AI 에이전트**<br>Google **Antigravity**, **Claude Code**, **OpenAI Codex CLI**, **Hermes**, **OpenClaw** | **가장 추천** | 스마트폰·브라우저로 들어가는 **제미나이 웹/앱(`gemini.google.com`)이 아닙니다!**<br>내 PC 파일과 Aside를 직접 다룰 수 있는 **Google Antigravity** (또는 Claude Code·Codex 등)를 써야 `"채용공고 시작해"` 한마디로 수집·상세 확인·표 정리가 끝납니다. ([6번 참고](#6-ai-에이전트-연동)) |
+| **② API 키 연결** (`run-collector.bat` 자동 AI 요약)<br>**Gemini API**, **OpenAI API (GPT)** | 추천 | **API 키란?** 평소 채팅창 대신, 이 프로그램이 AI 서버에 직접 요약을 부탁할 때 쓰는 **전용 비밀번호(열쇠)**입니다.<br>`GEMINI_API_KEY`(Google AI Studio 발급) 또는 `OPENAI_API_KEY`를 환경변수로 넣어두면 `run-collector.bat` 더블클릭만으로 AI 브리핑 표가 생성됩니다. |
+| **③ 평소 쓰는 AI 웹/앱**<br>제미나이 웹/앱, ChatGPT 웹/앱, 클로드 웹/앱 | 수동 가능 | 웹/앱 채팅창은 내 PC의 Aside를 **직접 조종할 수 없습니다.**<br>`run-collector.bat`으로 먼저 수집한 뒤, 폴더의 `state/latest_collect.json` 파일과 설정 화면에서 복사한 `filter_prompt.md`를 채팅창에 직접 올려서 표로 정리해 달라고 하면 됩니다. |
 
 ### 1단계: 파일 내려받기 (`Download ZIP`)
 1. 이 GitHub 페이지 오른쪽 위 초록색 **`<> Code`** 버튼을 클릭합니다.
@@ -47,7 +56,7 @@ Aside 브라우저 세션을 이용해 **사용자가 직접 등록한 채용 �
 - **방법 B (Windows)**: 폴더 안의 **`run-collector.bat`** 더블클릭
 - 수집이 끝나면 폴더 안에 새로 생긴 **`output/YYYY-MM-DD_채용브리핑.md`** 파일에 결과가 저장됩니다. (메모장·VS Code·Obsidian 등으로 열 수 있습니다.)
 
-> **팁**: AI 에이전트가 없어도 여기까지는 그대로 작동합니다. AI로 정밀하게 선별하고 싶다면 설정 화면의 **`복사하기`** 버튼으로 AI 필터 기준(`filter_prompt.md`)을 복사하고, `state/latest_collect.json` 파일과 함께 평소 쓰시는 웹 ChatGPT·Claude·Gemini에 넣어 요청하시면 됩니다. (Antigravity·Claude Code·Hermes·OpenClaw·Codex를 쓰시면 [6번](#6-ai-에이전트-연동)처럼 말 한마디로 자동화할 수 있습니다.)
+> **팁**: AI 없이 실행하면 새로 감지된 링크 목록만 기본 Markdown으로 저장됩니다(상단 메뉴·꼬리말 링크는 자동 제외 시도). 내 조건에 맞는 표로 깔끔하게 보려면 위 **AI 선택 가이드**의 **① AI 에이전트(Google Antigravity·Claude Code·Codex 등)** 또는 **② `GEMINI_API_KEY` / `OPENAI_API_KEY`**, 아니면 **③ 설정 화면 `복사하기`(`filter_prompt.md`) + `state/latest_collect.json`을 웹 채팅창에 업로드**해 사용하세요.
 
 ---
 
@@ -140,7 +149,8 @@ python job_collector.py import-legacy --from "/path/to/old-folder"
 | `ASIDE_JOB_SCRAPER_HOME` | 개인 설정(`sites.json`, `profile.json`, `state/` 등)을 저장할 별도 폴더 경로 |
 | `ASIDE_CLI` | `aside` 실행 파일 경로 (`PATH` 및 OS 표준 경로 자동 탐색보다 우선) |
 | `ASIDE_ACCOUNT` | Aside 계정 ID (비어 있으면 기본 계정 사용) |
-| `OPENAI_API_KEY` / `LLM_API_KEY` | `summarize`의 `openai_compatible` 요약 호출용 API 키 |
+| `OPENAI_API_KEY` / `LLM_API_KEY` | `summarize`의 GPT / OpenAI 호환 API 요약 호출용 키 |
+| `GEMINI_API_KEY` | `summarize`의 Gemini API 요약 호출용 키 (기본값에서도 자동 감지, `llm_provider: "gemini"` 지정 가능) |
 | `NVIDIA_API_KEY` | `llm_provider: "nvidia_nim"` 사용 시 API 키 |
 | `GCALENDAR_ICS_URL` | `sync-calendar`용 구글 캘린더 비공개 `.ics` 주소 |
 

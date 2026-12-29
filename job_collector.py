@@ -43,6 +43,8 @@ JSON_START_MARKER = "___JOB_SCRAPER_JSON_START___"
 JSON_END_MARKER = "___JOB_SCRAPER_JSON_END___"
 
 DEFAULT_OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
+GEMINI_OPENAI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 NVIDIA_NIM_CHAT_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -1136,6 +1138,19 @@ def _resolve_llm_config(settings: dict[str, Any]) -> tuple[str, str, str] | None
 
     model = str(settings.get("llm_model") or "gpt-4o-mini").strip()
 
+    if provider == "gemini":
+        endpoint = str(settings.get("llm_base_url") or GEMINI_OPENAI_CHAT_URL).strip()
+        if endpoint and not endpoint.rstrip("/").endswith("/chat/completions"):
+            endpoint = endpoint.rstrip("/") + "/chat/completions"
+        key_env = str(settings.get("llm_api_key_env") or "GEMINI_API_KEY").strip()
+        api_key = os.environ.get(key_env, "").strip() or os.environ.get("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            return None
+        gemini_model = str(settings.get("llm_model") or "").strip()
+        if not gemini_model or gemini_model == "gpt-4o-mini":
+            gemini_model = DEFAULT_GEMINI_MODEL
+        return endpoint, api_key, gemini_model
+
     if provider == "nvidia_nim":
         endpoint = str(settings.get("llm_base_url") or NVIDIA_NIM_CHAT_URL).strip()
         key_env = str(settings.get("llm_api_key_env") or "NVIDIA_API_KEY").strip()
@@ -1145,7 +1160,8 @@ def _resolve_llm_config(settings: dict[str, Any]) -> tuple[str, str, str] | None
         return endpoint, api_key, model
 
     # openai_compatible (OpenAI, Gemini OpenAI호환, OpenRouter, Ollama, vLLM 등 범용)
-    endpoint = str(settings.get("llm_base_url") or DEFAULT_OPENAI_CHAT_URL).strip()
+    raw_base_url = str(settings.get("llm_base_url") or "").strip()
+    endpoint = raw_base_url or DEFAULT_OPENAI_CHAT_URL
     if endpoint and not endpoint.rstrip("/").endswith("/chat/completions"):
         endpoint = endpoint.rstrip("/") + "/chat/completions"
     key_env = str(settings.get("llm_api_key_env") or "OPENAI_API_KEY").strip()
@@ -1154,9 +1170,13 @@ def _resolve_llm_config(settings: dict[str, Any]) -> tuple[str, str, str] | None
         or os.environ.get("LLM_API_KEY", "").strip()
         or os.environ.get("OPENAI_API_KEY", "").strip()
     )
-    if not api_key:
-        return None
-    return endpoint, api_key, model
+    if api_key:
+        return endpoint, api_key, model
+    if not raw_base_url:
+        gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if gemini_key:
+            return GEMINI_OPENAI_CHAT_URL, gemini_key, DEFAULT_GEMINI_MODEL
+    return None
 
 
 def call_llm_summary(
